@@ -1,0 +1,93 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Stores user profile information, balances, and preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "language": { "type": "string", "enum": ["ar", "en", "fr", "es", "kab", "ko", "zh", "ja", "it", "pt"] },
+        "kycStatus": { "type": "string", "enum": ["none", "pending", "verified"] },
+        "balances": {
+          "type": "object",
+          "properties": {
+            "PI": { "type": "number" },
+            "USD": { "type": "number" },
+            "EUR": { "type": "number" },
+            "DZD": { "type": "number" }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "balances"]
+    },
+    "Transaction": {
+      "title": "Transaction Record",
+      "description": "Records all financial movements (send, receive, exchange, staking).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "type": { "type": "string", "enum": ["send", "receive", "exchange", "stake", "unstake", "loan_request", "loan_repayment"] },
+        "amount": { "type": "number" },
+        "currency": { "type": "string" },
+        "targetCurrency": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "completed", "failed"] },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "description": { "type": "string" }
+      },
+      "required": ["uid", "type", "amount", "currency", "status", "timestamp"]
+    },
+    "Loan": {
+      "title": "P2P Loan",
+      "description": "Tracks lending and borrowing requests.",
+      "type": "object",
+      "properties": {
+        "borrowerId": { "type": "string" },
+        "lenderId": { "type": "string" },
+        "amount": { "type": "number" },
+        "currency": { "type": "string" },
+        "interestRate": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "active", "repaid", "defaulted"] },
+        "dueDate": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["borrowerId", "amount", "currency", "status", "createdAt"]
+    },
+    "VirtualCard": {
+      "title": "Virtual Card",
+      "description": "Stores virtual Visa/Mastercard details.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "cardNumber": { "type": "string" },
+        "expiryDate": { "type": "string" },
+        "cvv": { "type": "string" },
+        "type": { "type": "string", "enum": ["visa", "mastercard"] },
+        "status": { "type": "string", "enum": ["active", "frozen", "cancelled"] },
+        "balance": { "type": "number" }
+      },
+      "required": ["uid", "cardNumber", "expiryDate", "cvv", "type", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile and balance data."
+    },
+    "/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "Global transaction history."
+    },
+    "/loans/{loanId}": {
+      "schema": "Loan",
+      "description": "P2P lending records."
+    },
+    "/cards/{cardId}": {
+      "schema": "VirtualCard",
+      "description": "Virtual card management."
+    }
+  }
+}

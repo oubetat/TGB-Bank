@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    // Collection: users
+    // Fields: uid, email, displayName, photoURL, language, kycStatus, balances, createdAt
+    //
+    // Collection: transactions
+    // Fields: uid, type, amount, currency, targetCurrency, status, timestamp, description
+    //
+    // Collection: loans
+    // Fields: borrowerId, lenderId, amount, currency, interestRate, status, dueDate, createdAt
+    //
+    // Collection: cards
+    // Fields: uid, cardNumber, expiryDate, cvv, type, status, balance
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'balances']) &&
+             data.uid == request.auth.uid &&
+             isValidEmail(data.email) &&
+             data.balances is map;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+             (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+              (request.auth.token.email == "oubetat.1@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    // Rules
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if (isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.role == resource.data.role) || isAdmin();
+    }
+
+    match /transactions/{transactionId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && request.resource.data.uid == request.auth.uid;
+    }
+
+    match /loans/{loanId} {
+      allow read: if isAuthenticated() && (request.auth.uid == resource.data.borrowerId || request.auth.uid == resource.data.lenderId || isAdmin());
+      allow create: if isAuthenticated() && request.resource.data.borrowerId == request.auth.uid;
+      allow update: if isAuthenticated() && (request.auth.uid == resource.data.borrowerId || request.auth.uid == resource.data.lenderId || isAdmin());
+    }
+
+    match /cards/{cardId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && request.resource.data.uid == request.auth.uid;
+      allow update: if isDocOwner() || isAdmin();
+    }
+  }
+}
